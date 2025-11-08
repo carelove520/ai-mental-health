@@ -1,0 +1,93 @@
+from flask import Flask, render_template, request, jsonify
+from textblob import TextBlob
+import requests
+import time
+from datetime import datetime
+
+app = Flask(__name__)
+
+# 替换为你的企业微信机器人Webhook地址！！！
+WECHAT_ROBOT_WEBHOOK = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=你的机器人key"
+
+# 危险词汇库
+DANGER_WORDS = [
+    '自杀', '自残', '想死', '活不下去', '绝望', '毁灭',
+    '割腕', '跳楼', '跳河', '上吊', '服毒', '自杀倾向'
+]
+
+# 情感分析
+def analyze_sentiment(text):
+    for word in DANGER_WORDS:
+        if word in text:
+            return "CRISIS"
+    blob = TextBlob(text)
+    polarity = blob.sentiment.polarity
+    if polarity < -0.7:
+        return "SEVERE_STRESS"
+    elif polarity < -0.3:
+        return "MODERATE_STRESS"
+    return "NORMAL"
+
+# 企业微信机器人发通知
+def send_wechat_notify(content, danger_level):
+    try:
+        data = {
+            "msgtype": "text",
+            "text": {
+                "content": f"⚠️ 学生心理预警\n危险等级：{danger_level}\n消息内容：{content}\n时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+            }
+        }
+        res = requests.post(WECHAT_ROBOT_WEBHOOK, json=data)
+        return res.status_code == 200
+    except Exception as e:
+        print(f"通知失败：{e}")
+        return False
+
+# AI回复逻辑
+def get_ai_reply(danger_level):
+    replies = {
+        "CRISIS": "我很担心你！生命非常珍贵，老师已经收到通知，会尽快联系你～ 可以慢慢和我说说感受吗？",
+        "SEVERE_STRESS": "能感受到你现在压力很大，别独自承受，和我说说是什么让你困扰吧，我一直陪着你",
+        "MODERATE_STRESS": "听起来你有点烦躁呢～ 试试深呼吸，和我说说具体的事，说不定会轻松些",
+        "NORMAL": "谢谢你愿意分享～ 你的心情我收到啦，继续保持呀！需要时我都在"
+    }
+    return replies[danger_level]
+
+# 聊天页面路由
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+# 发送消息接口
+@app.route("/send-message", methods=["POST"])
+def send_message():
+    data = request.json
+    user_input = data.get("content")
+    if not user_input:
+        return jsonify({"status": "error", "msg": "消息不能为空"})
+    
+    danger_level = analyze_sentiment(user_input)
+    # 高危触发通知
+    if danger_level in ["CRISIS", "SEVERE_STRESS"]:
+        send_wechat_notify(user_input, danger_level)
+    
+    time.sleep(1)
+    ai_reply = get_ai_reply(danger_level)
+    now_time = datetime.now().strftime("%H:%M")
+    
+    return jsonify({
+        "status": "success",
+        "user_msg": {
+            "content": user_input,
+            "time": now_time,
+            "danger_level": danger_level
+        },
+        "ai_msg": {
+            "content": ai_reply,
+            "time": now_time,
+            "danger_level": "NORMAL"
+        }
+    })
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=True)

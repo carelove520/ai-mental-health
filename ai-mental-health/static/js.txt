@@ -1,0 +1,69 @@
+document.getElementById('send-btn').addEventListener('click', sendMessage);
+document.getElementById('input-content').addEventListener('keyup', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+});
+
+const dangerTextMap = {
+    "CRISIS": "高危预警：已通知老师，请保持沟通！",
+    "SEVERE_STRESS": "严重压力：情绪状态不佳，建议及时倾诉",
+    "MODERATE_STRESS": "中度压力：注意调节情绪，保持放松",
+    "NORMAL": ""
+};
+
+async function sendMessage() {
+    const inputElem = document.getElementById('input-content');
+    const content = inputElem.value.trim();
+    if (!content) return;
+    inputElem.value = '';
+
+    const response = await fetch('/send-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: content })
+    });
+
+    const data = await response.json();
+    if (data.status !== 'success') return;
+
+    renderMessage(data.user_msg, 'user');
+    renderMessage(data.ai_msg, 'ai');
+
+    if (data.user_msg.danger_level !== 'NORMAL') {
+        showDangerTip(data.user_msg.danger_level);
+    }
+    scrollToBottom();
+}
+
+function renderMessage(msg, sender) {
+    const container = document.getElementById('messages-container');
+    const avatar = sender === 'user' 
+        ? 'https://picsum.photos/id/237/40/40' 
+        : 'https://picsum.photos/id/64/40/40';
+
+    const div = document.createElement('div');
+    div.className = `message-item ${sender}-message`;
+    div.innerHTML = `
+        < img src="${avatar}" alt="${sender}头像" class="message-avatar">
+        <div class="message-bubble danger-${msg.danger_level.toLowerCase()}">
+            <p class="message-content">${msg.content}</p >
+            <span class="message-time">${msg.time}</span>
+        </div>
+    `;
+    container.appendChild(div);
+}
+
+function showDangerTip(level) {
+    const tip = document.getElementById('danger-tip');
+    const tipText = document.getElementById('danger-tip-text');
+    tipText.textContent = dangerTextMap[level];
+    tip.className = `danger-tip danger-${level.toLowerCase()}`;
+    setTimeout(() => tip.className = 'danger-tip hidden', 3000);
+}
+
+function scrollToBottom() {
+    const container = document.getElementById('messages-container');
+    container.scrollTop = container.scrollHeight;
+}

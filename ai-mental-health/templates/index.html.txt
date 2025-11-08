@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心晴 - AI心理健康助手</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            < img src="https://picsum.photos/id/64/40/40" alt="AI头像" class="header-avatar">
+            <div class="header-info">
+                <h2 class="header-title">心晴助手</h2>
+                <span class="header-desc">陪你度过每一个情绪时刻</span>
+            </div>
+        </div>
+        <div class="chat-messages" id="messages-container">
+            <div class="message-item ai-message">
+                < img src="https://picsum.photos/id/64/40/40" alt="AI头像" class="message-avatar">
+                <div class="message-bubble danger-normal">
+                    <p class="message-content">你好呀～ 我是心晴助手，有什么烦恼可以跟我说哦！</p >
+                    <span class="message-time">{{ currentTime }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="chat-input">
+            <textarea id="input-content" placeholder="和我聊聊你的心情吧..." rows="3"></textarea>
+            <button id="send-btn"><<i class="fa fa-paper-plane"></</i></button>
+        </div>
+        <div id="danger-tip" class="danger-tip hidden">
+            <<i class="fa fa-exclamation-circle"></</i>
+            <span id="danger-tip-text"></span>
+        </div>
+    </div>
+    <script src="/static/js/chat.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const now = new Date();
+            const currentTime = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            document.querySelector('.message-time').textContent = currentTime;
+        });
+    </script>
+</body>
+</html>
